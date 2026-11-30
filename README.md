@@ -38,13 +38,13 @@ This helped the program handle some normal changes in our small examples. Howeve
 
 We found that the program often failed to recognize objects and their states in TRIP. V3 uses simple word and noun phrase patterns to recognize more objects without listing every object in advance. It also recognizes phrases such as "cold soup" and adds some basic action-effect rules.
 
-V3 detected more contradictions in one preliminary experiment, but recall was still only 0.010 and F1 was 0.020. The exact dataset split for this experiment was not recorded. On the full development split, all three rule-based versions failed to detect any contradictions.
+V3 detected more contradictions in one preliminary experiment. On the full development split, all three rule-based versions failed to detect any contradictions.
 
 These results showed that our rules were too limited for the variety of stories in TRIP. They also showed that state tracking depends on being able to extract the relevant information first.
 
 ### Machine learning V1
 
-We switched to logistic regression (a binary Maximum Entropy classifier) using scikit-learn. Instead of making predictions based only on fixed rules, we let the model learn from labeled sentence pairs in the TRIP training set.
+We switched to logistic regression using scikit-learn. Instead of making predictions based only on fixed rules, we let the model learn from labeled sentence pairs in the TRIP training set.
 
 We use four main types of features:
 
