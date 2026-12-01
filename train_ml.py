@@ -11,7 +11,7 @@ from sklearn.linear_model import LogisticRegression
 import Contradiction_Detector_V1 as v1
 import Contradiction_Detector_V2 as v2
 import Contradiction_Detector_V3 as v3
-from evaluate_V2 import load_trip, evaluate
+from evaluate_V2 import load_trip, evaluate, count_repeats
 
 NEGATION = ['no', 'not', 'never', 'nothing', 'nobody', 'nowhere', 'neither', 'nor', 'without']
 STOP_WORDS = ['a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'and', 'is', 'was',
@@ -160,7 +160,7 @@ def main():
     print('Other pairs:', len(labels) - sum(labels))
     print('Evaluation stories:', len(dev))
     print('Threshold:', args.threshold)
-    print('Repeated stories within a split are counted as separate instances.')
+    print('Repeated evaluation story instances (exact copies of an earlier story):', count_repeats(dev))
 
     ml_detector = MLDetector(model, vectorizer, args.threshold)
 

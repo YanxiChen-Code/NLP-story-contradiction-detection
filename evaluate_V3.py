@@ -4,7 +4,7 @@ import argparse
 import Contradiction_Detector_V1 as v1
 import Contradiction_Detector_V2 as v2
 import Contradiction_Detector_V3 as v3
-from evaluate_V2 import load_trip, evaluate
+from evaluate_V2 import load_trip, evaluate, count_repeats
 
 
 def fact_counts(detector, examples):
@@ -31,7 +31,7 @@ def main():
         print('No stories to evaluate')
         return
     print('Evaluating', len(examples), 'story instances')
-    print('Repeated stories in different pairs are counted separately.')
+    print('Repeated story instances (exact copies of an earlier story):', count_repeats(examples))
 
     # Use the same evaluation function as V2.
     m1, c1, e1 = evaluate(v1.detect_contradictions, examples)
