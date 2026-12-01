@@ -34,7 +34,7 @@ Each line of a trip-Cloze file holds a plausible story and one implausible versi
 
 One implausible story appears twice in the training file; the unique file keeps it once.
 
-On the unique development file, always predicting a contradiction scores 0.679 accuracy (322 of 474), compared with 0.500 when repeats are counted. The first results table below uses the trip-Cloze files. The second and third use the unique files.
+On the unique development file, always predicting a contradiction scores 0.679 accuracy (322 of 474), compared with 0.500 when repeats are counted. The first results table below uses the trip-Cloze files. The tables after it use the unique files.
 
 ## Development Progress
 
@@ -83,6 +83,12 @@ ML V2 (`train_ml_V2.py`) is the same logistic regression model as ML V1 with thr
 
 We also changed the threshold from 0.5 to 0.3. To choose it, we split the training stories into five parts, trained on four parts and scored the fifth, and compared several thresholds on those held-out stories. The development set was not used to choose it.
 
+### Machine learning V3
+
+ML V3 (`train_ml_V3.py`) keeps all the ML V2 features and adds sentence embeddings. We use the pretrained `all-MiniLM-L6-v2` model from the sentence-transformers library, which turns each sentence into 384 numbers. Sentences with similar meanings get similar numbers, even when they use different words.
+
+For each pair of sentences we add the embedding of the first sentence, the embedding of the second sentence, the absolute difference between them, and their similarity score. The classifier is still logistic regression and the threshold is still 0.3.
+
 ## Development Set Results
 
 The ML model was trained on 1,598 story instances, producing 16,404 sentence pairs (930 conflicting and 15,474 other pairs). We evaluated all systems on 644 development story instances, including 322 plausible and 322 implausible instances.
@@ -103,35 +109,19 @@ The ML results above use a threshold of 0.5.
 
 ### Results with each story counted once
 
-These results use `trip-UniqueTrain.jsonl` (1,168 stories) for training and `trip-UniqueDev.jsonl` for evaluation (474 stories: 152 plausible and 322 implausible).
+These results use `trip-UniqueTrain.jsonl` (1,168 stories) for training and `trip-UniqueDev.jsonl` for evaluation (474 stories: 152 plausible and 322 implausible). ML V1 uses a threshold of 0.5. ML V2 and ML V3 use 0.3.
 
-| Metric | All no | All yes | V1 | V2 | V3 | ML |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Accuracy | 0.321 | 0.679 | 0.321 | 0.321 | 0.321 | 0.688 |
-| Precision | 0.000 | 0.679 | 0.000 | 0.000 | 0.000 | 0.731 |
-| Recall | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.854 |
-| F1 | 0.000 | 0.809 | 0.000 | 0.000 | 0.000 | 0.788 |
-| Pair accuracy | 0.000 | 0.118 | 0.000 | 0.000 | 0.000 | 0.444 |
-
-Counting each story once, the ML system's accuracy is about the same as All yes (0.688 vs 0.679) and its F1 is lower (0.788 vs 0.809). It marks 376 of the 474 stories as contradictory, including 101 of the 152 plausible stories. Its pair accuracy barely changes, because only implausible stories are scored for localization and they are not repeated.
-
-The rule-based versions still detect no contradictions. Their accuracy falls from 0.500 to 0.321 because they always predict consistent, and the plausible stories they get right were the repeated ones.
-
-Training on the trip-Cloze file and evaluating on the unique development file gives almost the same ML results (accuracy 0.684, F1 0.786, pair accuracy 0.447), so the repeats mainly affected the evaluation, not the training.
-
-### ML V2 results
-
-These results also use `trip-UniqueTrain.jsonl` for training and `trip-UniqueDev.jsonl` for evaluation. ML V1 uses a threshold of 0.5 and ML V2 uses 0.3.
-
-| Metric | All no | All yes | V1 | V2 | V3 | ML V1 | ML V2 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Accuracy | 0.321 | 0.679 | 0.321 | 0.321 | 0.321 | 0.688 | 0.694 |
-| Precision | 0.000 | 0.679 | 0.000 | 0.000 | 0.000 | 0.731 | 0.704 |
-| Recall | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.854 | 0.947 |
-| F1 | 0.000 | 0.809 | 0.000 | 0.000 | 0.000 | 0.788 | 0.808 |
-| Pair accuracy | 0.000 | 0.118 | 0.000 | 0.000 | 0.000 | 0.444 | 0.556 |
+| Metric | All no | All yes | V1 | V2 | V3 | ML V1 | ML V2 | ML V3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Accuracy | 0.321 | 0.679 | 0.321 | 0.321 | 0.321 | 0.688 | 0.694 | 0.696 |
+| Precision | 0.000 | 0.679 | 0.000 | 0.000 | 0.000 | 0.731 | 0.704 | 0.714 |
+| Recall | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.854 | 0.947 | 0.922 |
+| F1 | 0.000 | 0.809 | 0.000 | 0.000 | 0.000 | 0.788 | 0.808 | 0.805 |
+| Pair accuracy | 0.000 | 0.118 | 0.000 | 0.000 | 0.000 | 0.444 | 0.556 | 0.575 |
 
 ML V2 finds the exact conflicting pair in 179 of the 322 contradictory stories, compared with 143 for ML V1. Its F1 is higher than ML V1's but still slightly below All yes (0.808 vs 0.809). With the lower threshold it marks 433 of the 474 stories as contradictory, including 128 of the 152 plausible stories.
+
+ML V3 finds the exact conflicting pair in 185 stories. Its F1 is about the same as ML V2's (0.805 vs 0.808). It marks 416 stories as contradictory, including 119 of the 152 plausible stories. On the held-out training stories, ML V3 also has higher pair accuracy than ML V2 at the same threshold (0.581 vs 0.551) and about the same F1 (0.808 vs 0.805).
 
 ML V2 at different thresholds on the held-out training stories (five folds). We chose the threshold from this table:
 
@@ -171,6 +161,8 @@ When each story is counted once, most of the ML system's advantage over All yes 
 
 ML V2 improves localization more than detection. Pair accuracy rises from 0.444 to 0.556, but accuracy and F1 stay close to the All yes baseline. The new features help the model choose the right pair of sentences, but it still cannot reliably tell a consistent story from a contradictory one.
 
+ML V3 continues the same pattern. The sentence embeddings raise pair accuracy to 0.575, but F1 does not improve. The embeddings help the model see which sentences are related, but they do not tell it what an action requires. For example, ML V3 still misses a story where a chair is broken and then someone sits in it.
+
 ## How to Run
 
 Keep the Python files and TRIP dataset files in the same project folder. Python 3.10 or newer is recommended.
@@ -201,6 +193,14 @@ python3 train_ml_V2.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
 
 The default threshold for ML V2 is 0.3. To try another one, add `--threshold 0.4`.
 
+To train ML V3 and compare it with ML V1 and ML V2:
+
+```bash
+python3 train_ml_V3.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
+```
+
+The first run downloads the sentence embedding model (about 80 MB), so it needs an internet connection.
+
 The unique files are already in the repository. To rebuild them from the trip-Cloze files:
 
 ```bash
@@ -217,4 +217,5 @@ python3 evaluate_V3.py trip-ClozeDev.jsonl
 
 - Storks et al. (2021). [Tiered Reasoning for Intuitive Physics: Toward Verifiable Commonsense Language Understanding](https://aclanthology.org/2021.findings-emnlp.422/). We use their TRIP dataset and conflict annotations. Their work also provides background for physical state reasoning.
 - Dalvi et al. (2018). [Tracking State Changes in Procedural Text: A Challenge Dataset and Models for Process Paragraph Comprehension](https://aclanthology.org/N18-1144/). This paper inspired our entity state tracking approach. We did not use their dataset or model code.
+- Reimers and Gurevych (2019). [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://aclanthology.org/D19-1410/). We use a pretrained model from their sentence-transformers library for the ML V3 features.
 - Pedregosa et al. (2011). [Scikit-learn: Machine Learning in Python](https://jmlr.org/papers/v12/pedregosa11a.html). We use scikit-learn's logistic regression and DictVectorizer.
