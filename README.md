@@ -20,6 +20,22 @@ Repeated stories within a split are counted separately in our experiments.
 
 Dataset: https://huggingface.co/datasets/sled-umich/TRIP
 
+### Counting each story once
+
+Each line of a trip-Cloze file holds a plausible story and one implausible version of it. Several implausible versions are usually made from the same plausible story, so that plausible story appears on several lines. When we evaluate one story at a time, it is counted once for every line it appears on.
+
+`make_unique_trip.py` writes a copy of each split that lists every story once (`trip-UniqueTrain.jsonl`, `trip-UniqueDev.jsonl`, `trip-UniqueTest.jsonl`). All the scripts accept both formats.
+
+| Split | Lines in trip-Cloze file | Story instances | Unique stories (plausible + implausible) |
+| --- | ---: | ---: | ---: |
+| Train | 799 | 1,598 | 1,168 (370 + 798) |
+| Dev | 322 | 644 | 474 (152 + 322) |
+| Test | 351 | 702 | 504 (153 + 351) |
+
+One implausible story appears twice in the training file; the unique file keeps it once.
+
+On the unique development file, always predicting a contradiction scores 0.679 accuracy (322 of 474), compared with 0.500 when repeats are counted. The first results table below uses the trip-Cloze files, and the second uses the unique files.
+
 ## Development Progress
 
 ### V1 - Basic contradiction detection
@@ -75,6 +91,24 @@ Pair accuracy counts exact matches to any annotated conflicting pair out of all 
 
 The ML results above use a threshold of 0.5.
 
+### Results with each story counted once
+
+These results use `trip-UniqueTrain.jsonl` (1,168 stories) for training and `trip-UniqueDev.jsonl` for evaluation (474 stories: 152 plausible and 322 implausible).
+
+| Metric | All no | All yes | V1 | V2 | V3 | ML |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Accuracy | 0.321 | 0.679 | 0.321 | 0.321 | 0.321 | 0.688 |
+| Precision | 0.000 | 0.679 | 0.000 | 0.000 | 0.000 | 0.731 |
+| Recall | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.854 |
+| F1 | 0.000 | 0.809 | 0.000 | 0.000 | 0.000 | 0.788 |
+| Pair accuracy | 0.000 | 0.118 | 0.000 | 0.000 | 0.000 | 0.444 |
+
+Counting each story once, the ML system's accuracy is about the same as All yes (0.688 vs 0.679) and its F1 is lower (0.788 vs 0.809). It marks 376 of the 474 stories as contradictory, including 101 of the 152 plausible stories. Its pair accuracy barely changes, because only implausible stories are scored for localization and they are not repeated.
+
+The rule-based versions still detect no contradictions. Their accuracy falls from 0.500 to 0.321 because they always predict consistent, and the plausible stories they get right were the repeated ones.
+
+Training on the trip-Cloze file and evaluating on the unique development file gives almost the same ML results (accuracy 0.684, F1 0.786, pair accuracy 0.447), so the repeats mainly affected the evaluation, not the training.
+
 ## What We Learned
 
 The ML system performs better than our rule-based versions on the development set. It detects 276 out of 322 contradictory story instances and correctly identifies the conflicting pair in 144 instances. However, its F1 score is only slightly higher than the All yes baseline.
@@ -84,6 +118,8 @@ The main problem is false positives. The ML system incorrectly marks 226 consist
 For example, a story describes someone adding cocoa mix to hot milk and then drinking hot chocolate. This is a normal change, but the model predicts a contradiction. This shows a limitation of comparing sentences independently, although we have not confirmed which features caused this error.
 
 Our results show progress on both parts of our original research question. The ML system improves story classification accuracy from 50.0% to 57.8% and exact sentence-pair accuracy from 0% for V1–V3 to 44.7%. It also performs better at localization than the All yes baseline (11.8%). However, the overall classification performance is still limited. We have not yet established whether full-story state tracking improves ML performance. These findings are based on the development set only.
+
+When each story is counted once, most of the ML system's advantage over All yes in detecting contradictions disappears (accuracy 0.688 vs 0.679, F1 0.788 vs 0.809). Its advantage in finding the conflicting pair remains (0.444 vs 0.118).
 
 ## How to Run
 
@@ -99,6 +135,18 @@ Train the ML classifier and compare it with the rule-based versions on the devel
 
 ```bash
 python3 train_ml.py trip-ClozeTrain.jsonl trip-ClozeDev.jsonl
+```
+
+To count each story once, use the unique files instead:
+
+```bash
+python3 train_ml.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
+```
+
+The unique files are already in the repository. To rebuild them from the trip-Cloze files:
+
+```bash
+python3 make_unique_trip.py
 ```
 
 To run the rule-based evaluation separately:

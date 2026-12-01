@@ -9,6 +9,8 @@ Download trip-ClozeTrain.jsonl and/or trip-ClozeDev.jsonl from the dataset
 repository. Put the chosen file beside this script and run, for example:
     python3 evaluate_V2.py trip-ClozeTrain.jsonl --limit 30
     python3 evaluate_V2.py trip-ClozeDev.jsonl
+The trip-Unique*.jsonl files made by make_unique_trip.py also work; they list
+each story once.
 Keep the test set unused until the final version.
 """
 
@@ -21,31 +23,60 @@ import Contradiction_Detector_V2 as v2
 
 
 def load_trip(path, limit=None):
-    """Convert each paired TRIP row into two independently labeled stories."""
+    """Load TRIP stories as independently labeled examples.
+
+    Two file formats work:
+    - trip-Cloze*.jsonl: each line is a pair (one plausible story and one
+      implausible version of it). Both stories are loaded, so a plausible
+      story is repeated once for every implausible version made from it.
+    - trip-Unique*.jsonl (made by make_unique_trip.py): each line is one
+      story, and each story appears once.
+    """
     examples = []
     with open(path, encoding="utf-8") as file:
         for row_number, line in enumerate(file):
             if limit is not None and row_number >= limit:
                 break
             row = json.loads(line)
+            if "stories" not in row:
+                # trip-Unique format: one story per line.
+                add_example(examples, row["id"], row["sentences"],
+                            row["has_contradiction"], row["conflict_pairs"])
+                continue
             stories = row["stories"]
             if len(stories) != 2 or sum(s["plausible"] for s in stories) != 1:
                 raise ValueError("Expected a pair containing one plausible story.")
             for story in stories:
-                sentences = story["sentences"]
                 has_conflict = not story["plausible"]
-                # Labels and annotations are used ONLY for evaluation.
-                # Several sentence pairs may be annotated as valid references.
                 raw_pairs = (story.get("confl_pairs") or row.get("confl_pairs", [])) if has_conflict else []
-                pairs = {tuple(sorted(pair)) for pair in raw_pairs}
-                if has_conflict and not pairs:
-                    raise ValueError("Implausible story has no conflict annotation.")
-                if any(len(pair) != 2 or not 0 <= pair[0] < pair[1] < len(sentences)
-                       for pair in pairs):
-                    raise ValueError("Unexpected conflict pair indices.")
-                examples.append({"id": row["example_id"], "sentences": sentences,
-                                 "label": has_conflict, "pairs": pairs})
+                add_example(examples, row["example_id"], story["sentences"],
+                            has_conflict, raw_pairs)
     return examples
+
+
+def add_example(examples, example_id, sentences, has_conflict, raw_pairs):
+    # Labels and annotations are used ONLY for evaluation.
+    # Several sentence pairs may be annotated as valid references.
+    pairs = {tuple(sorted(pair)) for pair in raw_pairs}
+    if has_conflict and not pairs:
+        raise ValueError("Implausible story has no conflict annotation.")
+    if any(len(pair) != 2 or not 0 <= pair[0] < pair[1] < len(sentences)
+           for pair in pairs):
+        raise ValueError("Unexpected conflict pair indices.")
+    examples.append({"id": example_id, "sentences": sentences,
+                     "label": has_conflict, "pairs": pairs})
+
+
+def count_repeats(examples):
+    """Count story instances that are exact copies of an earlier one."""
+    seen = set()
+    repeats = 0
+    for example in examples:
+        key = tuple(example["sentences"])
+        if key in seen:
+            repeats += 1
+        seen.add(key)
+    return repeats
 
 
 def divide(a, b):
@@ -93,7 +124,7 @@ def evaluate(detector, examples):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path, help="Local TRIP Cloze JSONL file")
-    parser.add_argument("--limit", type=int, help="Only use the first N paired rows")
+    parser.add_argument("--limit", type=int, help="Only use the first N lines of the file")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
@@ -103,8 +134,8 @@ def main():
     examples = load_trip(args.dataset, args.limit)
     if not examples:
         parser.error("Dataset is empty")
-    print(f"Evaluating {len(examples)} story instances ({len(examples)//2} pairs)")
-    print("Repeated stories in different TRIP pairs are counted as separate instances.")
+    print(f"Evaluating {len(examples)} story instances")
+    print("Repeated story instances (exact copies of an earlier story):", count_repeats(examples))
     old, old_counts, _ = evaluate(v1.detect_contradictions, examples)
     new, new_counts, errors = evaluate(v2.detect_contradictions, examples)
 
