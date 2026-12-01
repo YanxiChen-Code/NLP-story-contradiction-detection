@@ -77,7 +77,7 @@ For each story, the model scores all sentence pairs and selects the pair with th
 
 ML V2 (`train_ml_V2.py`) is the same logistic regression model as ML V1 with three more kinds of features and a lower threshold.
 
-- Sentence positions: which two sentences are being compared and how far apart they are. Most annotated conflicts are near the end of a story, and ML V1 could not use that.
+- Sentence positions: TRIP stores each story as a list of sentences, usually five, which we number from 0. For each pair, `i` is the position of the earlier sentence, `j` is the position of the later one, and `gap` is how far apart they are. For example, the first and fourth sentences give `i=0`, `j=3` and `gap=3`. These features only describe where the two sentences are, not what they say. The last two sentences, (3, 4), are the most common annotated conflict in the training data (208 of 929 conflicting pairs), so these features let the model learn that pairs near the end are more likely to conflict. ML V1 could not use this.
 - Word endings: we remove `-ing`, `-ed`, `-es` and `-s` so that words such as "breaks" and "breaking" count as the same word. This is a simple rule, so it does not handle irregular forms such as "broke".
 - Shared words: ML V1 only knew how many words two sentences share. ML V2 also has a feature for each shared word, such as `shared=glass`.
 
