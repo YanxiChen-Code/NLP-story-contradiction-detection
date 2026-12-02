@@ -1,9 +1,3 @@
-"""Small regression checks for V3; NOT a TRIP benchmark.
-
-One case comes from the user's reported TRIP training error (Storks et al.,
-2021). The other cases, including a hot-soup control, are constructed tests.
-Run: python3 test_V3.py
-"""
 from Contradiction_Detector_V3 import detect_contradictions
 
 SOUP_STORY = [

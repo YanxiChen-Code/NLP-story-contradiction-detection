@@ -1,8 +1,3 @@
-# Train a simple sentence-pair classifier on TRIP.
-# Dataset: Storks et al. (2021), https://aclanthology.org/2021.findings-emnlp.422/
-# Logistic regression and DictVectorizer are from scikit-learn.
-# The feature extraction and story prediction rules are written for this project.
-
 import argparse
 import re
 from pathlib import Path
@@ -20,7 +15,6 @@ STOP_WORDS = ['a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'and', 'is', 'was'
 
 def words(sentence):
     sentence = sentence.lower().replace('’', "'")
-    # Turn didn't, wasn't, etc. into a word followed by 'not'.
     sentence = sentence.replace("n't", ' not')
     return re.findall('[a-z]+', sentence)
 
@@ -45,15 +39,12 @@ def pair_features(first, second):
 
     neg1 = has_negation(first_words)
     neg2 = has_negation(second_words)
-    # Only give V3 these two sentences, not the rest of the story.
-    # A conflicting fact is a possible incompatible value for the same object and property, as identified by the existing rules in V3.
     conflict = v3.detect_contradictions([first, second])['has_contradiction']
 
     features = {'overlap': overlap, 'shared_count': len(shared),
                 'negation_first': int(neg1), 'negation_second': int(neg2),
                 'negation_mismatch': int(neg1 != neg2),
                 'rule_conflict': int(conflict)}
-    # Simple binary word features also let the classifier learn lexical cues.
     for word in first_set:
         features['first=' + word] = 1
     for word in second_set:
@@ -69,7 +60,6 @@ def make_training_data(examples):
         for j in range(1, len(sentences)):
             for i in range(j):
                 features.append(pair_features(sentences[i], sentences[j]))
-                # An annotated pair is positive. Other pairs are treated as negative.
                 labels.append(int((i, j) in example['pairs']))
     return features, labels
 
@@ -85,7 +75,6 @@ def predict_story(sentences, model, vectorizer, threshold=0.5):
     if not pairs:
         return {'has_contradiction': False, 'conflicting_pairs': []}
 
-    # column 1 is the conflict score.
     scores = model.predict_proba(vectorizer.transform(features))[:, 1]
     best = 0
     for i in range(1, len(scores)):
@@ -112,7 +101,6 @@ def always_consistent(sentences):
 
 
 def always_conflict(sentences):
-    # For localization this baseline always guesses the first two sentences.
     pairs = []
     if len(sentences) >= 2:
         pairs.append((0, 1))
@@ -135,7 +123,6 @@ def main():
     dev = load_trip(args.evaluation)
     if not train or not dev:
         parser.error('Both datasets must contain stories.')
-    # Check for identical full stories crossing the two splits.
     train_stories = set()
     for example in train:
         train_stories.add(tuple(example['sentences']))
@@ -151,7 +138,6 @@ def main():
         parser.error('Training data needs both conflicting and non-conflicting pairs.')
     vectorizer = DictVectorizer()
     x_train = vectorizer.fit_transform(features)
-    # Positive pairs are rare, so give them extra weight during training.
     model = LogisticRegression(class_weight='balanced', max_iter=1000)
     model.fit(x_train, labels)
     print('Training stories:', len(train))

@@ -1,7 +1,3 @@
-"""Track object locations and physical states in short stories.
-State tracking background: Dalvi et al. (2018), https://aclanthology.org/N18-1144/
-"""
-
 import re
 
 OBJECT_ALIASES = {

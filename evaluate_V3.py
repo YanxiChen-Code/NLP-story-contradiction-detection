@@ -1,5 +1,3 @@
-# Evaluate the three versions on TRIP.
-# Dataset: Storks et al. (2021), https://aclanthology.org/2021.findings-emnlp.422/
 import argparse
 import Contradiction_Detector_V1 as v1
 import Contradiction_Detector_V2 as v2
@@ -33,7 +31,6 @@ def main():
     print('Evaluating', len(examples), 'story instances')
     print('Repeated story instances (exact copies of an earlier story):', count_repeats(examples))
 
-    # Use the same evaluation function as V2.
     m1, c1, e1 = evaluate(v1.detect_contradictions, examples)
     m2, c2, e2 = evaluate(v2.detect_contradictions, examples)
     m3, c3, e3 = evaluate(v3.detect_contradictions, examples)
@@ -45,7 +42,6 @@ def main():
     print('TP, FP, TN, FN (V2):', c2)
     print('TP, FP, TN, FN (V3):', c3)
 
-    # Run the detectors again to count how many facts were extracted.
     print('\nInformation extraction:')
     for name, detector in [('V1', v1.detect_contradictions),
                            ('V2', v2.detect_contradictions),

@@ -1,8 +1,3 @@
-# V3: recognize more objects and states than V2.
-# State tracking idea: Dalvi et al. (2018), https://aclanthology.org/N18-1144/
-# Action preconditions and effects: Storks et al. (2021),
-# https://aclanthology.org/2021.findings-emnlp.422/
-
 import re
 
 STATES = {

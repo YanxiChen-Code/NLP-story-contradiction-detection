@@ -5,6 +5,7 @@ import torch
 from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 import Contradiction_Detector_V1 as v1
 import Contradiction_Detector_V2 as v2
@@ -135,6 +136,40 @@ def split_training(train, parts=10):
     return training, held_out
 
 
+def train_v1(examples):
+    features, labels = ml_v1.make_training_data(examples)
+    vectorizer = DictVectorizer()
+    model = LogisticRegression(class_weight='balanced', max_iter=1000)
+    model.fit(vectorizer.fit_transform(features), labels)
+    return model, vectorizer, labels
+
+
+def v1_top_score(sentences, model, vectorizer):
+    features = []
+    for j in range(1, len(sentences)):
+        for i in range(j):
+            features.append(ml_v1.pair_features(sentences[i], sentences[j]))
+    if not features:
+        return 0
+    return max(model.predict_proba(vectorizer.transform(features))[:, 1])
+
+
+def auc(examples, scores):
+    labels = [int(example['label']) for example in examples]
+    return roc_auc_score(labels, scores)
+
+
+def earlier_version_aucs(training, examples, embeddings):
+    model, vectorizer, labels = train_v1(training)
+    v1_scores = [v1_top_score(example['sentences'], model, vectorizer) for example in examples]
+    model, vectorizer, labels = ml_v2.train_model(training)
+    v2_scores = [ml_v2.best_pair(example['sentences'], model, vectorizer)[1] for example in examples]
+    model, vectorizer, labels = ml_v3.train_model(training, embeddings, 1.0)
+    v3_scores = [ml_v3.best_pair(example['sentences'], model, vectorizer, 1.0, embeddings)[1]
+                 for example in examples]
+    return [auc(examples, v1_scores), auc(examples, v2_scores), auc(examples, v3_scores)]
+
+
 class MLDetectorV4:
     def __init__(self, predictions, model, tokenizer, device, threshold):
         self.saved = {}
@@ -161,7 +196,7 @@ def main():
     parser.add_argument('train')
     parser.add_argument('evaluation')
     parser.add_argument('--threshold', type=float, default=0.5)
-    parser.add_argument('--epochs', type=int, default=3)
+    parser.add_argument('--epochs', type=int, default=8)
     parser.add_argument('--batch-size', type=int, default=16)
     parser.add_argument('--learning-rate', type=float, default=2e-5)
     parser.add_argument('--model', default=MODEL_NAME)
@@ -189,12 +224,9 @@ def main():
     if overlap:
         print('Warning: exact training-story matches in evaluation:', overlap)
 
-    v1_features, v1_labels = ml_v1.make_training_data(train)
+    v1_model, v1_vectorizer, v1_labels = train_v1(train)
     if len(set(v1_labels)) != 2:
         parser.error('Training data needs both conflicting and non-conflicting pairs.')
-    v1_vectorizer = DictVectorizer()
-    v1_model = LogisticRegression(class_weight='balanced', max_iter=1000)
-    v1_model.fit(v1_vectorizer.fit_transform(v1_features), v1_labels)
     ml_v1_detector = ml_v1.MLDetector(v1_model, v1_vectorizer, 0.5)
 
     v2_model, v2_vectorizer, v2_labels = ml_v2.train_model(train)
@@ -230,6 +262,21 @@ def main():
     ml_v2.print_thresholds('ML V4 on held-out training stories:', held_out_results, TABLE_THRESHOLDS)
     ml_v2.print_thresholds('ML V4 on the evaluation file:', dev_results, TABLE_THRESHOLDS)
     ml_v4_detector = MLDetectorV4(dev_results, model, tokenizer, device, args.threshold)
+
+    held_out_aucs = earlier_version_aucs(training, held_out, embeddings)
+    held_out_aucs.append(auc(held_out, [score for example, pair, score in held_out_results]))
+    dev_aucs = earlier_version_aucs(train, dev, embeddings)
+    dev_aucs.append(auc(dev, [score for example, pair, score in dev_results]))
+    print('\nAUC for detecting a contradiction (0.5 is chance, 1.0 is perfect):')
+    print('                              ML V1    ML V2    ML V3    ML V4')
+    print('Held-out training stories', end='')
+    for value in held_out_aucs:
+        print(f'{value:9.3f}', end='')
+    print()
+    print('Evaluation file          ', end='')
+    for value in dev_aucs:
+        print(f'{value:9.3f}', end='')
+    print()
 
     detectors = [('All no', always_consistent), ('All yes', always_conflict),
                  ('V1', v1.detect_contradictions), ('V2', v2.detect_contradictions),

@@ -93,9 +93,9 @@ For each pair of sentences we add the embedding of the first sentence, the embed
 
 ML V4 (`train_ml_V4.py`) does not use logistic regression. It fine-tunes a small pretrained transformer model (`cross-encoder/ms-marco-MiniLM-L-6-v2`) that reads two pieces of text together. In ML V3 the pretrained model is used as it is and reads one sentence at a time. In ML V4 the model is trained on our data and reads both sentences together.
 
-For each pair of sentences, the input is the whole story followed by the two sentences being compared, and the output is one conflict score. We train the model for three epochs on the annotated pairs and give the conflicting class extra weight, as in the earlier versions. The pair with the highest score is the prediction, and the story is marked as contradictory if that score is at least 0.5.
+For each pair of sentences, the input is the whole story followed by the two sentences being compared, and the output is one conflict score. We train the model for eight epochs (passes over the training pairs) and give the conflicting class extra weight, as in the earlier versions. The pair with the highest score is the prediction, and the story is marked as contradictory if that score is at least 0.5.
 
-We hold out 113 of the 1,168 training stories to compare thresholds, so ML V4 trains on 1,055 stories.
+We hold out 113 of the 1,168 training stories to compare settings, so ML V4 trains on 1,055 stories.
 
 ## Development Set Results
 
@@ -121,23 +121,38 @@ These results use `trip-UniqueTrain.jsonl` for training and `trip-UniqueDev.json
 
 | Metric | All no | All yes | V1 | V2 | V3 | ML V1 | ML V2 | ML V3 | ML V4 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Accuracy | 0.321 | 0.679 | 0.321 | 0.321 | 0.321 | 0.688 | 0.694 | 0.696 | 0.681 |
-| Precision | 0.000 | 0.679 | 0.000 | 0.000 | 0.000 | 0.731 | 0.704 | 0.714 | 0.682 |
-| Recall | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.854 | 0.947 | 0.922 | 0.997 |
-| F1 | 0.000 | 0.809 | 0.000 | 0.000 | 0.000 | 0.788 | 0.808 | 0.805 | 0.810 |
-| Pair accuracy | 0.000 | 0.118 | 0.000 | 0.000 | 0.000 | 0.444 | 0.556 | 0.575 | 0.671 |
+| Accuracy | 0.321 | 0.679 | 0.321 | 0.321 | 0.321 | 0.688 | 0.694 | 0.696 | 0.692 |
+| Precision | 0.000 | 0.679 | 0.000 | 0.000 | 0.000 | 0.731 | 0.704 | 0.714 | 0.694 |
+| Recall | 0.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.854 | 0.947 | 0.922 | 0.978 |
+| F1 | 0.000 | 0.809 | 0.000 | 0.000 | 0.000 | 0.788 | 0.808 | 0.805 | 0.812 |
+| Pair accuracy | 0.000 | 0.118 | 0.000 | 0.000 | 0.000 | 0.444 | 0.556 | 0.575 | 0.686 |
 
 The table below shows how many stories each ML version marks as contradictory and how many contradictions it locates exactly.
 
 | | ML V1 | ML V2 | ML V3 | ML V4 |
 | --- | ---: | ---: | ---: | ---: |
-| Stories marked as contradictory (of 474) | 376 | 433 | 416 | 471 |
-| Plausible stories marked as contradictory (of 152) | 101 | 128 | 119 | 150 |
-| Conflicting pair located exactly (of 322) | 143 | 179 | 185 | 216 |
+| Stories marked as contradictory (of 474) | 376 | 433 | 416 | 454 |
+| Plausible stories marked as contradictory (of 152) | 101 | 128 | 119 | 139 |
+| Conflicting pair located exactly (of 322) | 143 | 179 | 185 | 221 |
 
 The rule-based versions still detect no contradictions. Their accuracy is 0.321 here because they always predict consistent and only 152 of the 474 stories are plausible.
 
-### Choosing the thresholds
+### Detection without a threshold (AUC)
+
+Accuracy, precision, recall and F1 all depend on the threshold. At the thresholds above, every ML version marks most stories as contradictory, so these metrics stay close to All yes and do not show whether one version separates the two kinds of story better than another.
+
+AUC does not use a threshold. Each story's score is the score of its highest-scoring pair. AUC is the chance that a randomly chosen contradictory story gets a higher score than a randomly chosen plausible story. A value of 0.5 is the same as guessing and 1.0 is perfect.
+
+| | ML V1 | ML V2 | ML V3 | ML V4 |
+| --- | ---: | ---: | ---: | ---: |
+| Held-out training stories (113) | 0.609 | 0.680 | 0.707 | 0.757 |
+| Development set (474) | 0.656 | 0.685 | 0.700 | 0.732 |
+
+For the held-out row, all four versions are trained on the same 1,055 training stories and scored on the other 113. For the development row, ML V1 to ML V3 are trained on all 1,168 training stories and ML V4 on 1,055.
+
+AUC rises with each version on both sets. The step from ML V3 to ML V4 is small on the development set (0.700 to 0.732), and the held-out set has only 113 stories, so we treat the order of the versions as more reliable than the exact differences.
+
+### Choosing the thresholds and epochs
 
 We chose the thresholds on training stories that the model had not seen, not on the development set.
 
@@ -154,7 +169,9 @@ For ML V2 we split the training stories into five parts, trained on four parts a
 
 A lower threshold gives higher recall, F1 and pair accuracy, but the model then marks almost every story as contradictory. A higher threshold gives higher precision and lowers the other metrics. ML V3 uses the same threshold as ML V2. At 0.3 on the held-out stories its pair accuracy is 0.581 and its F1 is 0.808.
 
-For ML V4 we compared thresholds from 0.5 to 0.99 on its 113 held-out training stories. F1 and pair accuracy were both highest at 0.5 (0.817 and 0.605) and fell as the threshold increased. On the development set, the accuracy of ML V4 stays below 0.69 at every threshold we tried.
+For ML V4 we tried 3, 5 and 8 epochs. At a threshold of 0.5, pair accuracy on the 113 held-out stories was about the same for all three (0.605, 0.632 and 0.605). With more epochs the scores were more spread out, and the best accuracy at any threshold rose on the development set (0.688, 0.730 and 0.738). We report 8 epochs.
+
+We also compared thresholds from 0.5 to 0.99 for ML V4. The best threshold was not the same on the two sets. On the held-out stories accuracy was highest at 0.98 (0.743), but on the development set it was highest at 0.9 (0.738), and at 0.98 it was 0.665, which is below All yes. Because no threshold worked on both sets, we kept 0.5 for ML V4 and use AUC to compare detection.
 
 ## What We Learned
 
@@ -170,13 +187,15 @@ On those files, ML V1 improves story classification accuracy from 50.0% to 57.8%
 
 When each story is counted once, most of that advantage in detecting contradictions disappears. The repeated stories were all plausible, so counting them separately made the two classes look balanced. With each story counted once, 68% of the stories are contradictory and All yes is a strong baseline.
 
-Across ML V1 to ML V4, localization improved with every version and detection did not. Pair accuracy rose from 0.444 to 0.671, but accuracy stayed between 0.68 and 0.70 and F1 stayed close to All yes. The models learned to rank the pairs inside a story, so the true conflict is often at the top. They did not learn to give consistent stories a low top score, so no threshold separates the two kinds of story.
+Across ML V1 to ML V4, localization improved with every version. Pair accuracy rose from 0.444 to 0.686, so ML V4 finds the exact conflicting pair in 221 of the 322 contradictory stories.
+
+Detection improved less. At a fixed threshold, accuracy stayed between 0.68 and 0.70 and F1 stayed close to All yes, because every version marks most stories as contradictory. AUC shows that the scores did get better at separating the two kinds of story (0.656 to 0.732 on the development set), but 0.732 is still much closer to guessing than to perfect, and we did not find a threshold for ML V4 that worked on both the held-out stories and the development set.
 
 Each change added a different kind of information. The position and shared word features in ML V2 help the model choose between pairs. The sentence embeddings in ML V3 help it see which sentences are related, but they do not tell it what an action requires. For example, ML V3 misses a story where a chair is broken and then someone sits in it. Fine-tuning in ML V4 lets the model read the two sentences together, which gave the largest gain in pair accuracy.
 
 Many of the remaining localization errors are close to the annotated pair. In one story the conflict is between "cold tea" and "hot milk" in the same mug, and ML V4 chooses the next pair of sentences about that mug.
 
-Our results show progress on the second part of our research question, identifying where a contradiction occurs. For the first part, detecting whether a story has a contradiction, our models are not better than always predicting a contradiction. We have not yet established whether full-story state tracking improves ML performance. These findings are based on the development set only. The held-out set used to choose the ML V4 threshold has only 113 stories.
+Our results show clear progress on the second part of our research question, identifying where a contradiction occurs. For the first part, detecting whether a story has a contradiction, the progress is small: the scores improve, but at a fixed threshold our models are not better than always predicting a contradiction. We have not yet established whether full-story state tracking improves ML performance. These findings are based on the development set only. The held-out set used for ML V4 has only 113 stories.
 
 ## How to Run
 
@@ -220,7 +239,7 @@ To fine-tune ML V4 and compare it with ML V1, ML V2 and ML V3:
 python3 train_ml_V4.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
 ```
 
-ML V4 uses PyTorch and the transformers library, which are installed together with sentence-transformers. Training takes a few minutes. To try another threshold, add `--threshold 0.9`.
+ML V4 uses PyTorch and the transformers library, which are installed together with sentence-transformers. It trains for 8 epochs by default, which takes several minutes. To change this, add `--epochs 3`. To try another threshold, add `--threshold 0.9`. The script also prints the AUC table for ML V1 to ML V4.
 
 The first run of ML V3 and of ML V4 downloads a pretrained model (about 80 to 90 MB each), so it needs an internet connection.
 

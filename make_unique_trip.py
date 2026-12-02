@@ -1,24 +1,3 @@
-"""Make copies of the TRIP files where each story appears once.
-
-Dataset: Storks et al. (2021), https://aclanthology.org/2021.findings-emnlp.422/
-
-Each line of a trip-Cloze file holds a plausible story and one implausible
-version of it. Several implausible versions are usually made from the same
-plausible story, so that plausible story is repeated on several lines. When
-stories are evaluated one at a time, the repeats count the same story more
-than once. This script keeps one copy of each story.
-
-Run (with the trip-Cloze files in the same folder):
-    python3 make_unique_trip.py
-
-It writes trip-UniqueTrain.jsonl, trip-UniqueDev.jsonl and trip-UniqueTest.jsonl.
-Each line is one story:
-    {"id": "20-C1", "story_id": 20, "sentences": [...],
-     "has_contradiction": true, "conflict_pairs": [[1, 2]]}
-Sentence indices start at 0, as in TRIP. Plausible stories have ids such as
-"20-plausible" and no conflict pairs.
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -27,7 +6,6 @@ SPLITS = ['Train', 'Dev', 'Test']
 
 
 def unique_stories(path):
-    """Return the stories in a trip-Cloze file, each once, in order of first appearance."""
     stories = {}
     lines = 0
     with open(path, encoding='utf-8') as file:
@@ -45,7 +23,6 @@ def unique_stories(path):
                     old = stories[key]
                     if old['has_contradiction'] != has_conflict:
                         raise ValueError('The same story has two different labels: ' + old['id'])
-                    # If the same story appears twice, keep every annotated conflicting pair.
                     merged = {tuple(pair) for pair in old['conflict_pairs']} | pairs
                     old['conflict_pairs'] = [list(pair) for pair in sorted(merged)]
                     continue
