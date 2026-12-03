@@ -143,14 +143,16 @@ Accuracy, precision, recall and F1 all depend on the threshold. At the threshold
 
 AUC does not use a threshold. Each story's score is the score of its highest-scoring pair. AUC is the chance that a randomly chosen contradictory story gets a higher score than a randomly chosen plausible story. A value of 0.5 is the same as guessing and 1.0 is perfect.
 
-| | ML V1 | ML V2 | ML V3 | ML V4 |
-| --- | ---: | ---: | ---: | ---: |
-| Held-out training stories (113) | 0.609 | 0.680 | 0.707 | 0.757 |
-| Development set (474) | 0.656 | 0.685 | 0.700 | 0.732 |
+| | All no | All yes | V1 | V2 | V3 | ML V1 | ML V2 | ML V3 | ML V4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Held-out training stories (113) | 0.500 | 0.500 | 0.500 | 0.500 | 0.513 | 0.609 | 0.680 | 0.707 | 0.757 |
+| Development set (474) | 0.500 | 0.500 | 0.500 | 0.500 | 0.500 | 0.656 | 0.685 | 0.700 | 0.732 |
 
-For the held-out row, all four versions are trained on the same 1,055 training stories and scored on the other 113. For the development row, ML V1 to ML V3 are trained on all 1,168 training stories and ML V4 on 1,055.
+For the held-out row, the four ML versions are trained on the same 1,055 training stories and scored on the other 113. For the development row, ML V1 to ML V3 are trained on all 1,168 training stories and ML V4 on 1,055.
 
-AUC rises with each version on both sets. The step from ML V3 to ML V4 is small on the development set (0.700 to 0.732), and the held-out set has only 113 stories, so we treat the order of the versions as more reliable than the exact differences.
+The baselines and the rule-based versions do not produce a score, only a yes or no answer, so we use 1 for yes and 0 for no. All no and All yes give every story the same answer, so every comparison is a tie and their AUC is exactly 0.5. The rule-based versions mark almost no stories as contradictory, so they also stay at or just above 0.5. On the held-out stories V3 marks 2 stories and both are correct.
+
+AUC rises with each ML version on both sets. The step from ML V3 to ML V4 is small on the development set (0.700 to 0.732), and the held-out set has only 113 stories, so we treat the order of the versions as more reliable than the exact differences.
 
 ### Choosing the thresholds and epochs
 
@@ -184,7 +186,7 @@ After all the versions, thresholds and the number of epochs were fixed, we ran e
 | Recall | 0.000 | 1.000 | 0.000 | 0.006 | 0.028 | 0.852 | 0.937 | 0.923 | 0.977 |
 | F1 | 0.000 | 0.821 | 0.000 | 0.011 | 0.055 | 0.791 | 0.811 | 0.815 | 0.828 |
 | Pair accuracy | 0.000 | 0.088 | 0.000 | 0.006 | 0.017 | 0.422 | 0.536 | 0.595 | 0.675 |
-| AUC | | | | | | 0.618 | 0.644 | 0.676 | 0.737 |
+| AUC | 0.500 | 0.500 | 0.500 | 0.503 | 0.511 | 0.618 | 0.644 | 0.676 | 0.737 |
 
 The test results agree with the development results. Pair accuracy and AUC rise with each ML version, and the values for ML V4 are close to its development values (pair accuracy 0.675 vs 0.686, AUC 0.737 vs 0.732). ML V4 finds the exact conflicting pair in 237 of the 351 contradictory stories.
 
@@ -259,6 +261,12 @@ python3 train_ml_V4.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
 ```
 
 ML V4 uses PyTorch and the transformers library, which are installed together with sentence-transformers. It trains for 8 epochs by default, which takes several minutes. To change this, add `--epochs 3`. To try another threshold, add `--threshold 0.9`. The script also prints the AUC table for ML V1 to ML V4.
+
+To print the AUC of the baselines and the rule-based versions on the held-out, development and test stories:
+
+```bash
+python3 auc_rule_based.py
+```
 
 To reproduce the test set results, use the test file as the second argument:
 
