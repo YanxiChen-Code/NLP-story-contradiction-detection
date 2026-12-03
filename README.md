@@ -14,7 +14,7 @@ We use the TRIP dataset (Storks et al., 2021). It contains pairs of plausible an
 
 - `trip-ClozeTrain.jsonl`: training and rule development.
 - `trip-ClozeDev.jsonl`: development and evaluation during the project.
-- `trip-ClozeTest.jsonl`: final evaluation. We have not used it yet.
+- `trip-ClozeTest.jsonl`: final evaluation. We used it once, at the end, in its unique form (`trip-UniqueTest.jsonl`).
 
 Our first experiments counted repeated stories within a split separately. Our later experiments count each story once, as explained below.
 
@@ -173,6 +173,25 @@ For ML V4 we tried 3, 5 and 8 epochs. At a threshold of 0.5, pair accuracy on th
 
 We also compared thresholds from 0.5 to 0.99 for ML V4. The best threshold was not the same on the two sets. On the held-out stories accuracy was highest at 0.98 (0.743), but on the development set it was highest at 0.9 (0.738), and at 0.98 it was 0.665, which is below All yes. Because no threshold worked on both sets, we kept 0.5 for ML V4 and use AUC to compare detection.
 
+## Test Set Results
+
+After all the versions, thresholds and the number of epochs were fixed, we ran every system once on `trip-UniqueTest.jsonl` (504 stories: 153 plausible and 351 implausible). Nothing was changed after this run. The models were trained on `trip-UniqueTrain.jsonl` exactly as for the development results.
+
+| Metric | All no | All yes | V1 | V2 | V3 | ML V1 | ML V2 | ML V3 | ML V4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Accuracy | 0.304 | 0.696 | 0.304 | 0.308 | 0.321 | 0.687 | 0.696 | 0.708 | 0.716 |
+| Precision | 0.000 | 0.696 | 0.000 | 1.000 | 0.909 | 0.738 | 0.715 | 0.730 | 0.718 |
+| Recall | 0.000 | 1.000 | 0.000 | 0.006 | 0.028 | 0.852 | 0.937 | 0.923 | 0.977 |
+| F1 | 0.000 | 0.821 | 0.000 | 0.011 | 0.055 | 0.791 | 0.811 | 0.815 | 0.828 |
+| Pair accuracy | 0.000 | 0.088 | 0.000 | 0.006 | 0.017 | 0.422 | 0.536 | 0.595 | 0.675 |
+| AUC | | | | | | 0.618 | 0.644 | 0.676 | 0.737 |
+
+The test results agree with the development results. Pair accuracy and AUC rise with each ML version, and the values for ML V4 are close to its development values (pair accuracy 0.675 vs 0.686, AUC 0.737 vs 0.732). ML V4 finds the exact conflicting pair in 237 of the 351 contradictory stories.
+
+On the test set ML V4 is slightly above All yes at its fixed threshold of 0.5 (accuracy 0.716 vs 0.696, F1 0.828 vs 0.821). The difference is about 10 stories out of 504, so we do not treat it as strong evidence.
+
+The rule-based versions detect a few contradictions on the test set, which they did not on the development set. V3 marks 11 stories as contradictory and 10 of them are correct. V2 marks 2 and both are correct. The rules are precise, but they apply to very few stories.
+
 ## What We Learned
 
 The first four paragraphs below describe ML V1 on the trip-Cloze files (the first results table).
@@ -195,7 +214,7 @@ Each change added a different kind of information. The position and shared word 
 
 Many of the remaining localization errors are close to the annotated pair. In one story the conflict is between "cold tea" and "hot milk" in the same mug, and ML V4 chooses the next pair of sentences about that mug.
 
-Our results show clear progress on the second part of our research question, identifying where a contradiction occurs. For the first part, detecting whether a story has a contradiction, the progress is small: the scores improve, but at a fixed threshold our models are not better than always predicting a contradiction. We have not yet established whether full-story state tracking improves ML performance. These findings are based on the development set only. The held-out set used for ML V4 has only 113 stories.
+Our results show clear progress on the second part of our research question, identifying where a contradiction occurs. For the first part, detecting whether a story has a contradiction, the progress is small: the scores improve, but at a fixed threshold our models are not better than always predicting a contradiction. We have not yet established whether full-story state tracking improves ML performance. The paragraphs above describe the development set. The test set, which we used once at the end, shows the same pattern. The held-out set used for ML V4 has only 113 stories.
 
 ## How to Run
 
@@ -240,6 +259,12 @@ python3 train_ml_V4.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
 ```
 
 ML V4 uses PyTorch and the transformers library, which are installed together with sentence-transformers. It trains for 8 epochs by default, which takes several minutes. To change this, add `--epochs 3`. To try another threshold, add `--threshold 0.9`. The script also prints the AUC table for ML V1 to ML V4.
+
+To reproduce the test set results, use the test file as the second argument:
+
+```bash
+python3 train_ml_V4.py trip-UniqueTrain.jsonl trip-UniqueTest.jsonl
+```
 
 The first run of ML V3 and of ML V4 downloads a pretrained model (about 80 to 90 MB each), so it needs an internet connection.
 
