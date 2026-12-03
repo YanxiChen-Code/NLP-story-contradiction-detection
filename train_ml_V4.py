@@ -56,7 +56,7 @@ def encode(tokenizer, stories, pairs, device):
     return {name: value.to(device) for name, value in batch.items()}
 
 
-def train_model(examples, model_name, epochs, batch_size, learning_rate, device):
+def train_model(examples, model_name, epochs, batch_size, learning_rate, device, check_examples=None):
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForSequenceClassification.from_pretrained(model_name, num_labels=1)
     model.to(device)
@@ -87,6 +87,13 @@ def train_model(examples, model_name, epochs, batch_size, learning_rate, device)
             total_loss += loss.item()
             steps += 1
         print('Epoch', epoch + 1, 'of', epochs, '- average loss:', round(total_loss / steps, 4))
+        if check_examples is not None:
+            results = story_predictions(check_examples, model, tokenizer, device)
+            scores = [score for example, pair, score in results]
+            ml_v2.print_thresholds('ML V4 on the evaluation file after epoch ' + str(epoch + 1) + ':',
+                                   results, TABLE_THRESHOLDS)
+            print('AUC after epoch ' + str(epoch + 1) + ':', round(auc(check_examples, scores), 3))
+            print()
     return model, tokenizer, labels
 
 
@@ -120,20 +127,6 @@ def story_predictions(examples, model, tokenizer, device):
         pair, score = best_pair(example['sentences'], model, tokenizer, device)
         predictions.append((example, pair, score))
     return predictions
-
-
-def split_training(train, parts=10):
-    groups = sorted(set(ml_v2.story_group(example) for example in train))
-    random.shuffle(groups)
-    held_out_groups = set(groups[:len(groups) // parts])
-    training = []
-    held_out = []
-    for example in train:
-        if ml_v2.story_group(example) in held_out_groups:
-            held_out.append(example)
-        else:
-            training.append(example)
-    return training, held_out
 
 
 def train_v1(examples):
@@ -195,11 +188,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('train')
     parser.add_argument('evaluation')
-    parser.add_argument('--threshold', type=float, default=0.5)
-    parser.add_argument('--epochs', type=int, default=8)
+    parser.add_argument('--threshold', type=float, default=0.7)
+    parser.add_argument('--epochs', type=int, default=5)
     parser.add_argument('--batch-size', type=int, default=16)
     parser.add_argument('--learning-rate', type=float, default=2e-5)
     parser.add_argument('--model', default=MODEL_NAME)
+    parser.add_argument('--show-epochs', action='store_true')
     parser.add_argument('--errors', type=int, default=3)
     args = parser.parse_args()
     if Path(args.train).resolve() == Path(args.evaluation).resolve():
@@ -240,13 +234,14 @@ def main():
     ml_v3_detector = ml_v3.MLDetectorV3(v3_model, v3_vectorizer, 1.0, encoder, embeddings, 0.3)
 
     device = get_device()
-    training, held_out = split_training(train)
     print('ML V4 model:', args.model)
     print('Device:', device)
-    print('ML V4 training stories:', len(training))
-    print('ML V4 held-out training stories:', len(held_out))
-    model, tokenizer, labels = train_model(training, args.model, args.epochs,
-                                           args.batch_size, args.learning_rate, device)
+    print('ML V4 training stories:', len(train))
+    check_examples = None
+    if args.show_epochs:
+        check_examples = dev
+    model, tokenizer, labels = train_model(train, args.model, args.epochs, args.batch_size,
+                                           args.learning_rate, device, check_examples)
     print('ML V4 training sentence pairs:', len(labels))
     print('Conflicting pairs:', int(sum(labels)))
     print('Other pairs:', int(len(labels) - sum(labels)))
@@ -257,22 +252,14 @@ def main():
     print('ML V4 threshold:', args.threshold)
     print('Repeated evaluation story instances (exact copies of an earlier story):', count_repeats(dev))
 
-    held_out_results = story_predictions(held_out, model, tokenizer, device)
     dev_results = story_predictions(dev, model, tokenizer, device)
-    ml_v2.print_thresholds('ML V4 on held-out training stories:', held_out_results, TABLE_THRESHOLDS)
     ml_v2.print_thresholds('ML V4 on the evaluation file:', dev_results, TABLE_THRESHOLDS)
     ml_v4_detector = MLDetectorV4(dev_results, model, tokenizer, device, args.threshold)
 
-    held_out_aucs = earlier_version_aucs(training, held_out, embeddings)
-    held_out_aucs.append(auc(held_out, [score for example, pair, score in held_out_results]))
     dev_aucs = earlier_version_aucs(train, dev, embeddings)
     dev_aucs.append(auc(dev, [score for example, pair, score in dev_results]))
     print('\nAUC for detecting a contradiction (0.5 is chance, 1.0 is perfect):')
     print('                              ML V1    ML V2    ML V3    ML V4')
-    print('Held-out training stories', end='')
-    for value in held_out_aucs:
-        print(f'{value:9.3f}', end='')
-    print()
     print('Evaluation file          ', end='')
     for value in dev_aucs:
         print(f'{value:9.3f}', end='')

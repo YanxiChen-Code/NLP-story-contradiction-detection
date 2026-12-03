@@ -1,58 +1,42 @@
 ML V4 model: cross-encoder/ms-marco-MiniLM-L-6-v2
 Device: mps
-ML V4 training stories: 1055
-ML V4 held-out training stories: 113
-Epoch 1 of 8 - average loss: 1.2948
-Epoch 2 of 8 - average loss: 0.9323
-Epoch 3 of 8 - average loss: 0.6926
-Epoch 4 of 8 - average loss: 0.5255
-Epoch 5 of 8 - average loss: 0.389
-Epoch 6 of 8 - average loss: 0.3217
-Epoch 7 of 8 - average loss: 0.3055
-Epoch 8 of 8 - average loss: 0.2327
-ML V4 training sentence pairs: 10848
-Conflicting pairs: 838
-Other pairs: 10010
+ML V4 training stories: 1168
+Epoch 1 of 5 - average loss: 1.2507
+Epoch 2 of 5 - average loss: 0.8984
+Epoch 3 of 5 - average loss: 0.6878
+Epoch 4 of 5 - average loss: 0.5311
+Epoch 5 of 5 - average loss: 0.4167
+ML V4 training sentence pairs: 12003
+Conflicting pairs: 929
+Other pairs: 11074
 Evaluation stories: 504
 ML V1 threshold: 0.5
 ML V2 threshold: 0.3
 ML V3 threshold: 0.3
-ML V4 threshold: 0.5
+ML V4 threshold: 0.7
 Repeated evaluation story instances (exact copies of an earlier story): 0
-
-ML V4 on held-out training stories:
-Threshold  Accuracy  Precision  Recall      F1  Pair accuracy
-     0.50     0.664      0.679   0.947   0.791          0.605
-     0.70     0.664      0.683   0.934   0.789          0.592
-     0.80     0.655      0.687   0.895   0.777          0.592
-     0.90     0.681      0.713   0.882   0.788          0.592
-     0.95     0.699      0.728   0.882   0.798          0.592
-     0.97     0.717      0.768   0.829   0.797          0.579
-     0.98     0.743      0.813   0.803   0.808          0.579
-     0.99     0.708      0.831   0.711   0.766          0.500
 
 ML V4 on the evaluation file:
 Threshold  Accuracy  Precision  Recall      F1  Pair accuracy
-     0.50     0.716      0.718   0.977   0.828          0.675
-     0.70     0.722      0.724   0.972   0.830          0.675
-     0.80     0.722      0.732   0.949   0.826          0.664
-     0.90     0.722      0.747   0.909   0.820          0.647
-     0.95     0.708      0.763   0.843   0.801          0.621
-     0.97     0.730      0.798   0.821   0.809          0.613
-     0.98     0.726      0.820   0.778   0.798          0.590
-     0.99     0.694      0.834   0.701   0.762          0.538
+     0.50     0.710      0.710   0.989   0.826          0.675
+     0.70     0.718      0.719   0.977   0.829          0.670
+     0.80     0.730      0.738   0.949   0.830          0.658
+     0.90     0.740      0.767   0.900   0.828          0.638
+     0.95     0.722      0.804   0.795   0.799          0.593
+     0.97     0.690      0.826   0.704   0.760          0.538
+     0.98     0.655      0.844   0.618   0.714          0.487
+     0.99     0.516      0.864   0.362   0.510          0.299
 
 AUC for detecting a contradiction (0.5 is chance, 1.0 is perfect):
                               ML V1    ML V2    ML V3    ML V4
-Held-out training stories    0.609    0.680    0.707    0.757
-Evaluation file              0.618    0.644    0.676    0.737
+Evaluation file              0.618    0.644    0.676    0.732
 
 Metric             All no  All yes       V1       V2       V3    ML V1    ML V2    ML V3    ML V4
-Accuracy            0.304    0.696    0.304    0.308    0.321    0.687    0.696    0.708    0.716
-Precision           0.000    0.696    0.000    1.000    0.909    0.738    0.715    0.730    0.718
+Accuracy            0.304    0.696    0.304    0.308    0.321    0.687    0.696    0.708    0.718
+Precision           0.000    0.696    0.000    1.000    0.909    0.738    0.715    0.730    0.719
 Recall              0.000    1.000    0.000    0.006    0.028    0.852    0.937    0.923    0.977
-F1                  0.000    0.821    0.000    0.011    0.055    0.791    0.811    0.815    0.828
-Pair accuracy       0.000    0.088    0.000    0.006    0.017    0.422    0.536    0.595    0.675
+F1                  0.000    0.821    0.000    0.011    0.055    0.791    0.811    0.815    0.829
+Pair accuracy       0.000    0.088    0.000    0.006    0.017    0.422    0.536    0.595    0.670
 TP, FP, TN, FN (All no): (0, 0, 153, 351)
 TP, FP, TN, FN (All yes): (351, 153, 0, 0)
 TP, FP, TN, FN (V1): (0, 0, 153, 351)
@@ -61,11 +45,11 @@ TP, FP, TN, FN (V3): (10, 1, 152, 341)
 TP, FP, TN, FN (ML V1): (299, 106, 47, 52)
 TP, FP, TN, FN (ML V2): (329, 131, 22, 22)
 TP, FP, TN, FN (ML V3): (324, 120, 33, 27)
-TP, FP, TN, FN (ML V4): (343, 135, 18, 8)
+TP, FP, TN, FN (ML V4): (343, 134, 19, 8)
 
 ML V4 error examples (zero-based indices):
 
-False positive: 135
+False positive: 134
 0 Tom walked in the door.
 1 Tom stepped on a book that was left on the floor.
 2 Tom stomped on the carpet in anger.
@@ -78,7 +62,7 @@ Gold: [] Predicted: (3, 4)
 2 John took off his shoes.
 3 John put his shoes in the duffle bag.
 4 John got in the sandbox.
-Gold: [] Predicted: (2, 3)
+Gold: [] Predicted: (0, 4)
 
 0 Ann sat on her chair at her desktop computer.
 1 Ann picked up a pen and made a note in her notebook.
@@ -96,28 +80,35 @@ False negative: 8
 4 Mary used the scissors to cut the message out of the notebook.
 Gold: [(2, 3)] Predicted: None
 
-0 John took off his socks next to his beautiful blue bathroom tub.
-1 John reached into his cabinet to get out items for his bath.
-2 John grabbed a soap bar from the cabinet.
-3 John accidentally spilled an open container of bleach onto the floor and stepped in it.
-4 John quickly took off his socks to avoid getting burned.
-Gold: [(0, 4)] Predicted: None
+0 Ann took off her shorts.
+1 Ann went to school.
+2 Ann picked up a toothbrush.
+3 Ann put toothpaste on the toothbrush.
+4 Ann brushed her teeth with the toothbrush.
+Gold: [(0, 1)] Predicted: None
 
-0 Ann was standing next to the coffee machine on the table at work.
-1 Ann grabbed her book and made a copy of one of the pages on the copier.
-2 Ann sat at her desk and moved the stapler next to the phone.
-3 Ann took a pair of scissors and cut a picture out of a magazine to scan into the computer.
-4 Ann flipped the picture over and went to the next page.
-Gold: [(3, 4)] Predicted: None
+0 John cleaned the bathtub with bleach.
+1 John opened the cabinet.
+2 John took the bleach out of the cabinet.
+3 John opened the bleach.
+4 John poured the bleach into the bathtub.
+Gold: [(0, 2)] Predicted: None
 
 
-Localization error: 106
+Localization error: 108
+0 John filled the sandbox with sand.
+1 John set the sandbox by the tree.
+2 John put on shoes.
+3 John put his shoes in the duffle bag.
+4 John got in the sandbox.
+Gold: [(2, 3)] Predicted: (0, 4)
+
 0 Ryan went into the bathroom to take a shower.
 1 Ryan turned off the shower.
 2 Ryan washed himself all over with soap.
 3 Ryan washed his hair with shampoo and conditioner.
 4 Ryan got out of the shower and got dressed again.
-Gold: [(1, 2)] Predicted: (1, 4)
+Gold: [(1, 2)] Predicted: (2, 4)
 
 0 Ann wanted a glass of wine with dinner.
 1 Ann found all the wine glasses were dirty.
@@ -125,11 +116,4 @@ Gold: [(1, 2)] Predicted: (1, 4)
 3 Ann noticed a blue mug sitting on her cutting board on her kitchen counter.
 4 Ann poured some wine into the mug.
 Gold: [(2, 4)] Predicted: (1, 2)
-
-0 Ann wanted a glass of wine with dinner.
-1 Ann found all the wine glasses were dirty.
-2 Ann looked for something else she could use to drink her wine.
-3 Ann dropped the wine bottle on the floor and broke it.
-4 Ann poured some wine into the mug.
-Gold: [(3, 4)] Predicted: (1, 2)
 
