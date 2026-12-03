@@ -8,6 +8,8 @@ This is our NLP final project. Our goal is to determine whether a short story co
 
 We started with rule-based methods and then moved to machine learning because our rules could not detect most contradictions in the dataset.
 
+**Summary of results:** Our rule-based versions detected almost none of the contradictions in TRIP. Our machine learning versions improved steadily at finding the two conflicting sentences: on the test set, ML V1 finds the exact pair in 42% of the contradictory stories and ML V4 in 67%. Detecting whether a story has a contradiction at all improved much less: ML V4 reaches 0.718 accuracy on the test set, only slightly above the 0.696 from always predicting a contradiction.
+
 ## Dataset
 
 We use the TRIP dataset (Storks et al., 2021). It contains pairs of plausible and implausible stories, with annotations for the conflicting sentences. We treat implausible stories as contradictory and plausible stories as consistent.
@@ -246,16 +248,16 @@ Install the required libraries:
 python3 -m pip install -r requirements_ml.txt
 ```
 
-Train the ML classifier and compare it with the rule-based versions on the development set:
-
-```bash
-python3 train_ml.py trip-ClozeTrain.jsonl trip-ClozeDev.jsonl
-```
-
-To count each story once, use the unique files instead:
+Train ML V1 and compare it with the rule-based versions on the development set:
 
 ```bash
 python3 train_ml.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
+```
+
+To reproduce the earlier results with repeated stories, use the trip-Cloze files instead:
+
+```bash
+python3 train_ml.py trip-ClozeTrain.jsonl trip-ClozeDev.jsonl
 ```
 
 To train ML V2 and compare it with ML V1 and the rule-based versions:
@@ -271,6 +273,8 @@ To train ML V3 and compare it with ML V1 and ML V2:
 ```bash
 python3 train_ml_V3.py trip-UniqueTrain.jsonl trip-UniqueDev.jsonl
 ```
+
+The ML V2 and ML V3 scripts also print their results at each threshold from 0.2 to 0.7. These are the numbers in the table under Choosing the thresholds and epochs.
 
 To fine-tune ML V4 and compare it with ML V1, ML V2 and ML V3:
 
