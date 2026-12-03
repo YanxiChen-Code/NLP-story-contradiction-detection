@@ -222,6 +222,8 @@ On the test set ML V4 is slightly above All yes at its threshold of 0.7 (accurac
 
 The rule-based versions detect a few contradictions on the test set, which they did not on the development set. V3 marks 11 stories as contradictory and 10 of them are correct. V2 marks 2 and both are correct. The rules are precise, but they apply to very few stories.
 
+Note on `test_set_output.txt`: this file changed during the project. Our first test run used an earlier setup, in which ML V4 was trained on 1,055 of the training stories, the other 113 were used to compare its settings, and ML V2 and ML V3 used a threshold of 0.3. We later decided to choose all the settings on the development set instead. This changed the number of epochs and the thresholds, so we ran the test set again with the final settings. We did not make this change because of the test results, and the results changed very little: for ML V4, accuracy went from 0.716 to 0.718, pair accuracy from 0.675 to 0.670 and AUC from 0.737 to 0.732.
+
 ## What We Learned
 
 Across ML V1 to ML V4, localization improved with every version. Pair accuracy rose from 0.444 to 0.699, so ML V4 finds the exact conflicting pair in 225 of the 322 contradictory stories.
