@@ -1,5 +1,4 @@
 import argparse
-import random
 from pathlib import Path
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -100,40 +99,12 @@ def best_pair(sentences, model, vectorizer):
     return pairs[best], scores[best]
 
 
-def predict_story(sentences, model, vectorizer, threshold=0.3):
+def predict_story(sentences, model, vectorizer, threshold=0.2):
     pair, score = best_pair(sentences, model, vectorizer)
     conflicts = []
     if pair is not None and score >= threshold:
         conflicts.append(pair)
     return {'has_contradiction': bool(conflicts), 'conflicting_pairs': conflicts}
-
-
-def story_group(example):
-    return str(example['id']).split('-')[0]
-
-
-def held_out_predictions(train, folds=5):
-    groups = sorted(set(story_group(example) for example in train))
-    random.seed(0)
-    random.shuffle(groups)
-    fold = {}
-    for k in range(len(groups)):
-        fold[groups[k]] = k % folds
-
-    predictions = []
-    for k in range(folds):
-        training = []
-        held_out = []
-        for example in train:
-            if fold[story_group(example)] == k:
-                held_out.append(example)
-            else:
-                training.append(example)
-        model, vectorizer, pair_labels = train_model(training)
-        for example in held_out:
-            pair, score = best_pair(example['sentences'], model, vectorizer)
-            predictions.append((example, pair, score))
-    return predictions
 
 
 def story_predictions(examples, model, vectorizer):
@@ -193,7 +164,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('train')
     parser.add_argument('evaluation')
-    parser.add_argument('--threshold', type=float, default=0.3)
+    parser.add_argument('--threshold', type=float, default=0.2)
     parser.add_argument('--errors', type=int, default=3)
     args = parser.parse_args()
     if Path(args.train).resolve() == Path(args.evaluation).resolve():
@@ -235,8 +206,6 @@ def main():
     print('ML V2 threshold:', args.threshold)
     print('Repeated evaluation story instances (exact copies of an earlier story):', count_repeats(dev))
 
-    print_thresholds('ML V2 on held-out training stories (5 folds):',
-                     held_out_predictions(train), TABLE_THRESHOLDS)
     print_thresholds('ML V2 on the evaluation file:',
                      story_predictions(dev, model, vectorizer), TABLE_THRESHOLDS)
 

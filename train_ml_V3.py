@@ -1,5 +1,4 @@
 import argparse
-import random
 from pathlib import Path
 import numpy as np
 from scipy.sparse import csr_matrix, hstack
@@ -93,30 +92,6 @@ def best_pair(sentences, model, vectorizer, weight, embeddings):
     return pairs[best], scores[best]
 
 
-def held_out_predictions(train, embeddings, weight, folds=5):
-    groups = sorted(set(ml_v2.story_group(example) for example in train))
-    random.seed(0)
-    random.shuffle(groups)
-    fold = {}
-    for k in range(len(groups)):
-        fold[groups[k]] = k % folds
-
-    predictions = []
-    for k in range(folds):
-        training = []
-        held_out = []
-        for example in train:
-            if fold[ml_v2.story_group(example)] == k:
-                held_out.append(example)
-            else:
-                training.append(example)
-        model, vectorizer, labels = train_model(training, embeddings, weight)
-        for example in held_out:
-            pair, score = best_pair(example['sentences'], model, vectorizer, weight, embeddings)
-            predictions.append((example, pair, score))
-    return predictions
-
-
 def story_predictions(examples, model, vectorizer, weight, embeddings):
     predictions = []
     for example in examples:
@@ -147,7 +122,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('train')
     parser.add_argument('evaluation')
-    parser.add_argument('--threshold', type=float, default=0.3)
+    parser.add_argument('--threshold', type=float, default=0.2)
     parser.add_argument('--weight', type=float, default=1.0)
     parser.add_argument('--errors', type=int, default=3)
     args = parser.parse_args()
@@ -179,7 +154,7 @@ def main():
     ml_v1_detector = ml_v1.MLDetector(v1_model, v1_vectorizer, 0.5)
 
     v2_model, v2_vectorizer, v2_labels = ml_v2.train_model(train)
-    ml_v2_detector = ml_v2.MLDetectorV2(v2_model, v2_vectorizer, 0.3)
+    ml_v2_detector = ml_v2.MLDetectorV2(v2_model, v2_vectorizer, 0.2)
 
     print('Loading sentence embedding model:', MODEL_NAME)
     encoder = SentenceTransformer(MODEL_NAME)
@@ -197,13 +172,11 @@ def main():
     print('Other pairs:', len(labels) - sum(labels))
     print('Evaluation stories:', len(dev))
     print('ML V1 threshold:', 0.5)
-    print('ML V2 threshold:', 0.3)
+    print('ML V2 threshold:', 0.2)
     print('ML V3 threshold:', args.threshold)
     print('ML V3 embedding weight:', args.weight)
     print('Repeated evaluation story instances (exact copies of an earlier story):', count_repeats(dev))
 
-    ml_v2.print_thresholds('ML V3 on held-out training stories (5 folds):',
-                           held_out_predictions(train, embeddings, args.weight), TABLE_THRESHOLDS)
     ml_v2.print_thresholds('ML V3 on the evaluation file:',
                            story_predictions(dev, model, vectorizer, args.weight, embeddings), TABLE_THRESHOLDS)
 

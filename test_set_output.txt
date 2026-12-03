@@ -11,8 +11,8 @@ Conflicting pairs: 929
 Other pairs: 11074
 Evaluation stories: 504
 ML V1 threshold: 0.5
-ML V2 threshold: 0.3
-ML V3 threshold: 0.3
+ML V2 threshold: 0.2
+ML V3 threshold: 0.2
 ML V4 threshold: 0.7
 Repeated evaluation story instances (exact copies of an earlier story): 0
 
@@ -32,19 +32,19 @@ AUC for detecting a contradiction (0.5 is chance, 1.0 is perfect):
 Evaluation file              0.618    0.644    0.676    0.732
 
 Metric             All no  All yes       V1       V2       V3    ML V1    ML V2    ML V3    ML V4
-Accuracy            0.304    0.696    0.304    0.308    0.321    0.687    0.696    0.708    0.718
-Precision           0.000    0.696    0.000    1.000    0.909    0.738    0.715    0.730    0.719
-Recall              0.000    1.000    0.000    0.006    0.028    0.852    0.937    0.923    0.977
-F1                  0.000    0.821    0.000    0.011    0.055    0.791    0.811    0.815    0.829
-Pair accuracy       0.000    0.088    0.000    0.006    0.017    0.422    0.536    0.595    0.670
+Accuracy            0.304    0.696    0.304    0.308    0.321    0.687    0.698    0.704    0.718
+Precision           0.000    0.696    0.000    1.000    0.909    0.738    0.708    0.714    0.719
+Recall              0.000    1.000    0.000    0.006    0.028    0.852    0.966    0.960    0.977
+F1                  0.000    0.821    0.000    0.011    0.055    0.791    0.817    0.819    0.829
+Pair accuracy       0.000    0.088    0.000    0.006    0.017    0.422    0.538    0.604    0.670
 TP, FP, TN, FN (All no): (0, 0, 153, 351)
 TP, FP, TN, FN (All yes): (351, 153, 0, 0)
 TP, FP, TN, FN (V1): (0, 0, 153, 351)
 TP, FP, TN, FN (V2): (2, 0, 153, 349)
 TP, FP, TN, FN (V3): (10, 1, 152, 341)
 TP, FP, TN, FN (ML V1): (299, 106, 47, 52)
-TP, FP, TN, FN (ML V2): (329, 131, 22, 22)
-TP, FP, TN, FN (ML V3): (324, 120, 33, 27)
+TP, FP, TN, FN (ML V2): (339, 140, 13, 12)
+TP, FP, TN, FN (ML V3): (337, 135, 18, 14)
 TP, FP, TN, FN (ML V4): (343, 134, 19, 8)
 
 ML V4 error examples (zero-based indices):

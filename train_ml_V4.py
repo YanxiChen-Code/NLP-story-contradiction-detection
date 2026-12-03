@@ -224,14 +224,14 @@ def main():
     ml_v1_detector = ml_v1.MLDetector(v1_model, v1_vectorizer, 0.5)
 
     v2_model, v2_vectorizer, v2_labels = ml_v2.train_model(train)
-    ml_v2_detector = ml_v2.MLDetectorV2(v2_model, v2_vectorizer, 0.3)
+    ml_v2_detector = ml_v2.MLDetectorV2(v2_model, v2_vectorizer, 0.2)
 
     encoder = SentenceTransformer(ml_v3.MODEL_NAME)
     embeddings = {}
     ml_v3.embed_examples(train, encoder, embeddings)
     ml_v3.embed_examples(dev, encoder, embeddings)
     v3_model, v3_vectorizer, v3_labels = ml_v3.train_model(train, embeddings, 1.0)
-    ml_v3_detector = ml_v3.MLDetectorV3(v3_model, v3_vectorizer, 1.0, encoder, embeddings, 0.3)
+    ml_v3_detector = ml_v3.MLDetectorV3(v3_model, v3_vectorizer, 1.0, encoder, embeddings, 0.2)
 
     device = get_device()
     print('ML V4 model:', args.model)
@@ -247,8 +247,8 @@ def main():
     print('Other pairs:', int(len(labels) - sum(labels)))
     print('Evaluation stories:', len(dev))
     print('ML V1 threshold:', 0.5)
-    print('ML V2 threshold:', 0.3)
-    print('ML V3 threshold:', 0.3)
+    print('ML V2 threshold:', 0.2)
+    print('ML V3 threshold:', 0.2)
     print('ML V4 threshold:', args.threshold)
     print('Repeated evaluation story instances (exact copies of an earlier story):', count_repeats(dev))
 
